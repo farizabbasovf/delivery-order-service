@@ -10,6 +10,7 @@ import com.example.deliveryorderservice.events.OrderAssignedEvent;
 import com.example.deliveryorderservice.events.OrderCreatedEvent;
 import com.example.deliveryorderservice.events.OrderDeliveredEvent;
 import com.example.deliveryorderservice.exception.NoCourierAvailableException;
+import com.example.deliveryorderservice.exception.OrderNotFoundException;
 import com.example.deliveryorderservice.repository.OrderRepository;
 import feign.FeignException;
 import jakarta.persistence.criteria.Order;
@@ -58,7 +59,8 @@ public class OrderService {
     }
 
     public OrderResponse markAsPickedUp(String orderId) {
-        OrderEntity order = orderRepository.findById(orderId).orElseThrow();
+        OrderEntity order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
 
         if (order.getStatus() != OrderStatus.ASSIGNED)
             throw new RuntimeException("Order must be ASSIGNED first");
@@ -69,7 +71,8 @@ public class OrderService {
     }
 
     public OrderResponse markAsDelivered(String orderId) {
-        OrderEntity order = orderRepository.findById(orderId).orElseThrow();
+        OrderEntity order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
 
         if (order.getStatus() != OrderStatus.PICKED_UP)
             throw new RuntimeException("Cannot deliver before PICKED_UP");
@@ -100,15 +103,8 @@ public class OrderService {
                 .toList();
     }
 
-    private OrderResponse mapToResponse(OrderEntity order) {
-        OrderResponse response = new OrderResponse();
-        response.setId(order.getId());
-        response.setPickupAddress(order.getPickupAddress());
-        response.setDeliveryAddress(order.getDeliveryAddress());
-        response.setCustomerId(order.getCustomerId());
-        response.setCourierId(order.getCourierId());
-        response.setPrice(order.getPrice());
-        response.setStatus(order.getStatus());
-        return response;
+    private OrderEntity getOrThrow(String orderId) {
+        return orderRepository.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
     }
 }
